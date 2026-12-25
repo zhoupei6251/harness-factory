@@ -15,7 +15,7 @@ Total: 44 active + 14 archived = 58 skills
 | architecture-patterns | ## WHAT |
 | brainstorming | Clarify ambiguous coding requirements and compare meaningful design choices before a substantial cha |
 | code-review | Systematic code review patterns covering security, performance, maintainability, |
-| codebase-memory | 代码结构、符号、调用和改动影响取证；使用已连接的 codebase-memory-mcp 工具，失败时读取源码并报告实际原因。 |
+| codebase-memory | 代码结构、符号、调用和改动影响取证；使用本机 codebase-memory-mcp CLI，失败时读取源码并报告实际原因。 |
 | find-skills | Helps users discover and install agent skills when they ask questions |
 | frontend-design | Create distinctive, production-grade frontend interfaces with high design quality. Use this skill wh |
 | get-callees | 获取指定符号调用的所有代码。触发：想知道某个方法内部调用了什么、分析实现细节。 |

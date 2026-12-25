@@ -17,7 +17,7 @@ Playwright 为可选浏览器服务：优先已有浏览器或测试能力；需
 
 | 工具 | 是什么 | 与本仓库的关系 | 上游 |
 |------|--------|----------------|------|
-| **codebase-memory-mcp** | 代码知识图谱 MCP 服务：tree-sitter（162 语言）+ Hybrid LSP，持久化 SQLite 图谱 | 10 个 active skills 依赖它（`query-symbol`、`get-callers`、`get-callees`、`analyze-impact`、`query-knowledge-graph`、`index-project`、`understand-project`、`analyze-architecture`、`lsp-query`、`ripgrep-search`）；为 R1「Read before write」提供改动前证据 | [DeusData/codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) |
+| **codebase-memory-mcp** | 代码知识图谱工具（本机 CLI）：tree-sitter（162 语言）+ Hybrid LSP，持久化 SQLite 图谱 | 10 个 active skills 依赖它（`query-symbol`、`get-callers`、`get-callees`、`analyze-impact`、`query-knowledge-graph`、`index-project`、`understand-project`、`analyze-architecture`、`lsp-query`、`ripgrep-search`）；为 R1「Read before write」提供改动前证据 | [DeusData/codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) |
 | **ponytail** | 生成前按不写 → 复用 → 标准库 → 平台原生能力 → 已有依赖 → 一行 → 最小实现选择 | 对应 R2 / R8；默认 `full`。安装 skill 不代表已启用插件或 lifecycle hooks | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)（MIT） |
 | **RTK（可选）** | 压缩受支持的 shell 命令输出；Claude / Codex 原生 PreToolUse Hook | 每用户安装一次，所有项目共用，项目命令授权照常适用 | [RTK 接入与恢复](#rtk) |
 
@@ -25,33 +25,11 @@ Playwright 为可选浏览器服务：优先已有浏览器或测试能力；需
 
 ## codebase-memory-mcp
 
-### 安装方式 A：零安装（npx，本仓库已配置）
+本仓库只使用本机 CLI，不注册 MCP；所有平台共用同一个命令形态：`codebase-memory-mcp cli --quiet <工具> [参数]`。
 
-仓库根 **`.mcp.json`** 已提交以下配置（与 `references/mcp/codebase-memory.json` 同源）：
+### 安装
 
-```json
-{
-  "mcpServers": {
-    "codebase_memory": {
-      "command": "npx",
-      "args": ["-y", "codebase-memory-mcp"],
-      "env": { "NODE_ENV": "production" }
-    }
-  }
-}
-```
-
-- **Claude Code**：在本仓库目录打开会话时自动提示启用（项目级 MCP），确认即可。
-- 需要本机有 Node（`engines: >=20.9.0` 与本仓库一致）。
-- npm 包已验证存在：`codebase-memory-mcp`（安装时取 latest）。
-- ⚠️ **不要加 `--ui=true`**。npm 分发的二进制是「built without the embedded UI」，带着它只会多打一行
-  `the HTTP server will not start` 警告，UI 并不存在（实测）。要内嵌 UI 得用
-  `codebase-memory-mcp-ui` release 资产或自行 `make -f Makefile.cbm cbm-with-ui`。
-  本仓库的 `.mcp.json` / `references/mcp/*` 早期都带过这个 flag，已全部去掉。
-
-### 安装方式 B：静态二进制（官方推荐，零依赖、无需 Node）
-
-单文件二进制，图谱缓存在 `~/.cache/codebase-memory-mcp/`。
+单文件二进制（官方推荐，零依赖、无需 Node），图谱缓存在 `~/.cache/codebase-memory-mcp/`。本机已有二进制时跳过本节。
 
 **Windows（PowerShell）**：
 
@@ -67,32 +45,14 @@ Unblock-File .\install.ps1
 curl -fsSL https://raw.githubusercontent.com/DeusData/codebase-memory-mcp/main/install.sh | bash
 ```
 
-安装器会自动探测并配置本机已装的 AI 客户端（官方称支持 45 种）。手动配置 MCP 时指向二进制即可：
-
-```json
-{ "mcpServers": { "codebase-memory-mcp": { "command": "/path/to/codebase-memory-mcp", "args": [] } } }
-```
-
-### 各平台接入
-
-| 平台 | 接入方式 |
-|------|----------|
-| Claude Code | 仓库根 `.mcp.json`（已提交，首次打开提示启用）；或 `claude mcp add` 全局注册 |
-| Codex | `~/.codex/config.toml` 增加 `[mcp_servers.codebase_memory]`，`command = "npx"`、`args = ["-y", "codebase-memory-mcp"]`；或方式 B 指向二进制 |
-| Trae | 设置 → MCP → 添加服务器，粘贴 `references/mcp/codebase-memory.json` 内容 |
-| WorkBuddy | 同 Trae，手动添加 MCP server（npx 或二进制路径均可） |
-| Qoder | ⚠️ 仓库根 `.mcp.json` **不读**（实测：声明了 `codebase_memory`，会话内 MCP 列表无此服务）。改写 `~/.qoder-cn/settings.json` 的顶层 `mcpServers`（user 作用域；另有 project `.qoder/settings.json` / local `.qoder/settings.local.json`）。⚠️ Windows 上 `command` 必须是 `npx.cmd`——片段里的 `npx` 在 `spawn(shell:false)` 下直接 ENOENT，与 `scripts/doctor.ts:42` 同因。用内置 `mcp-config` skill 写，改完 `/mcp reload` |
+安装器会探测本机 AI 客户端（官方称支持 45 种），但本仓库不依赖它写 MCP 配置。确认 `codebase-memory-mcp --version` 有输出；PATH 未包含安装目录时用二进制全路径调用。也可临时用 `npx -y codebase-memory-mcp cli ...`（需要 Node ≥ 20.9）。
 
 ### 验证与首次使用
 
-1. 让 Agent 调用 `list_projects` —— 能返回即 MCP 已连通。
-   ⚠️ 返回的 `name` 是**路径 slug**（如 `D-work-xinyue-aigc_platfrom_back-harness-factory`），
-   不是目录名。凡需要 `project` 参数的工具（`index_status` / `search_graph` / `detect_changes` …）
-   都传这个 slug；传目录名 `harness-factory` 会得到 `project not found or not indexed`（实测）。
-2. 仅项目未索引时执行 `index_repository`；已索引就复用。索引过期或覆盖缺口只补读受影响源码，必要时才刷新对应索引，不为每个任务重建全仓库图谱。
-3. 之后即可使用 `search_graph` / `trace_path` / `query_graph` / `get_architecture` / `detect_changes` 等工具
-   （本机 0.9.0 实测暴露 14 个，上游文档写 17 —— 以 `mcp_list` 当次结果为准），
-   入口见本仓库 skills（如 `skills/query-symbol/SKILL.md`）。
+1. 执行 `codebase-memory-mcp cli --quiet list_projects` —— 能返回项目即 CLI 可用。
+   ⚠️ 返回的 `name` 是**路径 slug**（如 `D-work-example-project`），不是目录名。凡需要 `--project` 的工具（`index_status` / `search_graph` / `detect_changes` …）都传这个 slug；传目录名会得到 `project not found or not indexed`（实测）。
+2. 仅项目未索引时执行 `codebase-memory-mcp cli --quiet index_repository --repo-path <仓库根>`；已索引就复用。索引过期或覆盖缺口只补读受影响源码，必要时才刷新对应索引，不为每个任务重建全仓库图谱。
+3. 之后即可使用 `search_graph` / `trace_path` / `query_graph` / `get_architecture` / `detect_changes` 等工具；参数用 `codebase-memory-mcp cli <工具> --help` 查（本机 0.13.0 实测），入口见本仓库 skills（如 `skills/query-symbol/SKILL.md`）。
 
 ### 团队共享图谱（可选）
 
@@ -117,19 +77,6 @@ curl -fsSL https://raw.githubusercontent.com/DeusData/codebase-memory-mcp/main/i
 
 > Claude Code / Codex 的 hook 强制检查需要本机 PATH 上有 Node。
 
-### MCP 注册位置（各端不同，别抄错）
-
-| 端 | 用户级 | 项目级 | 备注 |
-|----|--------|--------|------|
-| Claude Code | `~/.claude.json` | 仓库根 `.mcp.json` | 本项目走项目级，已提交 |
-| Codex | `~/.codex/config.toml` 的 `[mcp_servers.*]` | 不读项目 `.mcp.json` | 片段见 `references/mcp/codebase-memory.codex.toml` |
-| Qoder | `~/.qoder-cn/settings.json` 顶层 `mcpServers` | `.qoder/settings.json`（入库）/ `.qoder/settings.local.json`（gitignored） | ⚠️ Windows 上 `command` 用 `npx.cmd`；改完需 `/mcp reload`（CLI 侧命令，Agent 无法自行触发） |
-
-> 本机实测：`codebase_memory` 已注册在 Qoder **user 作用域**，`command = "npx.cmd"`，**已连通**
-> （会话内 `mcp_list` 可见 14 个工具，`list_projects` 返回本仓库及其索引状态）。
-> 裸 `npx` 在 `spawn(shell:false)` 下 `ENOENT`，故仓库片段虽写着 `npx`，抄到 Windows 端要改这一个字段。
-> ⚠️ Agent 无法自行触发 `/mcp reload`，配置改动要等新会话或由用户手动 reload。
-
 ### 配置
 
 | 项 | 说明 |
@@ -152,21 +99,21 @@ curl -fsSL https://raw.githubusercontent.com/DeusData/codebase-memory-mcp/main/i
 
 按上游指南为当前用户安装 CLI，在 PATH 中运行 `rtk --version` 确认安装。需要自动压缩时，按宿主的官方接入方式配置全局 Hook，并在宿主中确认所需的 Hook 信任。Harness 的 bootstrap 不修改用户配置。 [上游安装指南](https://github.com/rtk-ai/rtk/blob/develop/INSTALL.md) · [许可证](https://github.com/rtk-ai/rtk#license)
 
-压缩输出可能省略证据。核对完整 diff、测试结果或精确行号时，使用原命令或 `rtk bypass <command> [args...]`。图谱查询继续走原有 MCP 或 CLI。卸载时按上游指南移除对应宿主的 RTK Hook。
+压缩输出可能省略证据。核对完整 diff、测试结果或精确行号时，使用原命令或 `rtk bypass <command> [args...]`。图谱查询继续走本机 CLI。卸载时按上游指南移除对应宿主的 RTK Hook。
 
 ## 与本仓库治理的关系
 
 - **R1（Read before write）**：改动前用 `analyze-impact` / `get-callers` 拿图谱证据，而不是凭感觉。
 - **R2 / R8 / NEVER.md**：ponytail 把「先问能不能不写」从文档约定变成生成前的强制检查，二者同向；`rules/NEVER.md` 另有两条禁止项（无证据不改代码 / 不跳生成阶梯）。
 - **执行范围**：改 TS / 脚本 / 测试 / 配置 / 规则文件使用两工具。一次任务复用已读规则、图谱标识及证据；调用链或范围变化时才补充查询。
-- **最小改动原则**：两工具都不进 `package.json` 依赖、不被 bootstrap 渲染——它们是每台机器的环境配置，仓库只提供配置片段（`.mcp.json`、`references/mcp/`）与本文档。
+- **最小改动原则**：两工具都不进 `package.json` 依赖、不被 bootstrap 渲染——它们是每台机器的环境配置，仓库只提供本文档与 skills，不提交 MCP 配置。
 
 ## 降级语义
 
 工具未装或未接通时，**声明降级**，不要默默跳过、不要假装已用：
 
 ```
-[codebase-memory-mcp 不可用，已降级] 原因：<未装 / MCP 未连通 / 索引缺失>；替代手段：<Read / Grep 手工取证>。
+[codebase-memory-mcp 不可用，已降级] 原因：<未装 / CLI 不可用 / 索引缺失>；替代手段：<Read / Grep 手工取证>。
 [ponytail 不可用，已降级] 原因：<未装 / 插件未启用>；替代手段：<按 R2/R8 手工走决策阶梯>。
 ```
 

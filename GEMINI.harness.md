@@ -32,11 +32,11 @@
 
 ## §3 证据与最小实现
 
-首次代码任务读取已安装 `codebase-memory`、`ponytail` skill；后者默认 `full`。
+首次代码任务读取已安装 `codebase-memory`、`ponytail` skill；后者默认 `full`。图谱只走本机 CLI（`codebase-memory-mcp cli --quiet <工具> [参数]`），不需要 MCP 注册。
 
 1. `list_projects` 确认精确项目；已有索引不重复全量索引。
 2. 用 `search_graph` 定位，按变更风险 `trace_path` 查相关调用，用 `get_code_snippet` 读源，并核对引用路径的覆盖情况。
-3. 图谱过期/缺覆盖时读当前源码补证；工具失败时说明实际原因，改用源码读取与定向搜索：
+3. 图谱过期/缺覆盖时读当前源码补证；CLI 失败时说明实际原因，改用源码读取与定向搜索：
    `[codebase-memory-mcp 不可用，已降级] 原因：<实际错误>；替代手段：<源码读取与调用追踪>`。
 4. 生成前执行：不写 → 复用 → 标准库 → 平台原生 → 已有依赖 → 一行 → 最小实现。保留边界校验、错误处理与可访问性。
 

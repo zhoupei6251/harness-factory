@@ -46,14 +46,14 @@ Read installed `codebase-memory` and `ponytail` skills once on first coding work
 
 | Tool | Required use |
 |------|--------------|
-| codebase-memory-mcp | `list_projects` once; choose the exact project, locate relevant symbols with `search_graph`, trace changed contracts/callers as needed and read source. Check cited-path coverage; re-index only when needed, not at every task. |
+| codebase-memory-mcp | 本机 CLI（不注册 MCP）：`codebase-memory-mcp cli --quiet <工具> [参数]`。`list_projects` 一次选准项目，`search_graph` 定位，按需 `trace_path` 查调用、`get_code_snippet` 读源；核对引用路径覆盖，未索引才 `index_repository`。 |
 | ponytail | Before generation: 不写 → 复用 → 标准库 → 平台原生 → 已有依赖 → 一行 → 最小实现. Keep boundary validation, error handling and accessibility. |
 
 `npm run skills:install -- --platform <host> --target <project>` links the 10-skill core profile into native project directories. Omit `--target` for user-level installation; `--profile all` opts into the legacy catalog. Preview with `--dry-run`. Installation never enables plugins, hooks or MCP servers. Pinned source integrity: `npm run check:upstreams` (offline).
 
 RTK is optional shared shell-output tooling. When installed, use its native Claude/Codex hooks or supported `rtk` commands. Keep graph queries first, preserve command permissions and project restrictions, and recover raw output when exact evidence is needed. [RTK setup and recovery](references/tooling.md#rtk).
 
-When graph tools are unavailable, use source reads and targeted searches and state:
+When the graph CLI is unavailable, use source reads and targeted searches and state:
 `[codebase-memory-mcp 不可用，已降级] 原因：<实际错误>；替代手段：<源码读取与调用追踪>`。
 Stale/missing graph coverage requires checking current source, not pretending the graph is complete. Setup details: [references/tooling.md](references/tooling.md).
 

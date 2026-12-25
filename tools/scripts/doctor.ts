@@ -1,12 +1,9 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { readFile, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
 import { join } from "node:path";
-import { homedir, platform as osPlatform } from "node:os";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
+import { homedir } from "node:os";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const HOME = homedir();
 
 let fail = 0;
@@ -37,43 +34,18 @@ if (major > 20 || (major === 20 && minor >= 9)) {
   missing(`node ${process.versions.node}`, "upgrade to Node.js >= 20.9");
 }
 
-// codebase-memory-mcp: the bin supports --version and exits cleanly, so this
-// both installs it into the npx cache (first run) and verifies it.
-const npx = osPlatform() === "win32" ? "npx.cmd" : "npx";
-// Windows: .cmd shims require shell:true (Node >=20.12 rejects them otherwise).
-// Args are fixed literals, so no shell-injection risk.
-const probe = spawnSync(npx, ["-y", "codebase-memory-mcp", "--version"], {
+// codebase-memory-mcp: CLI-only channel; clients need no MCP registration.
+// The bin supports --version and exits cleanly.
+const probe = spawnSync("codebase-memory-mcp", ["--version"], {
   encoding: "utf-8",
   timeout: 120_000,
-  shell: osPlatform() === "win32",
 });
 if (probe.status === 0 && /codebase-memory-mcp/.test(probe.stdout ?? "")) {
-  ok(`codebase-memory-mcp ${probe.stdout?.trim().split(/\s+/).pop()}`);
+  ok(`codebase-memory-mcp ${probe.stdout?.trim().split(/\s+/).pop()} (CLI)`);
 } else {
   missing(
     "codebase-memory-mcp",
-    "run `npx -y codebase-memory-mcp --version` manually (network or npm registry issue)",
-  );
-}
-
-// MCP wiring is OR-ed across platforms: a Qoder-only or Claude-only machine has
-// no reason to fail bootstrap. The project `.mcp.json` counts on its own, but is
-// labelled separately — it ships with the repo, so it proves the snippet is
-// present, not that any client on this machine was actually wired.
-const claudeMcp = join(ROOT, ".mcp.json");
-const codexWired = await exists(join(HOME, ".codex", "config.toml"))
-  && /mcp_servers\.codebase_memory/.test(await readFile(join(HOME, ".codex", "config.toml"), "utf-8"));
-const qoderWired = await exists(join(HOME, ".qoder-cn", "settings.json"))
-  && /codebase_memory/.test(await readFile(join(HOME, ".qoder-cn", "settings.json"), "utf-8"));
-const claudeWired = await exists(claudeMcp)
-  && /codebase_memory/.test(await readFile(claudeMcp, "utf-8"));
-const clients = [codexWired && "codex", qoderWired && "qoder"].filter(Boolean).join(" + ");
-if (clients || claudeWired) {
-  ok(`codebase-memory-mcp wired (client config: ${clients || "none"}; project .mcp.json: ${claudeWired ? "present" : "absent"})`);
-} else {
-  missing(
-    "codebase-memory-mcp config (no platform wiring found)",
-    "codex: append references/mcp/codebase-memory.codex.toml to ~/.codex/config.toml · qoder: top-level mcpServers in ~/.qoder-cn/settings.json (Windows command=npx.cmd) · claude: keep .mcp.json at repo root",
+    "install the static binary and ensure `codebase-memory-mcp --version` works (see references/tooling.md)",
   );
 }
 

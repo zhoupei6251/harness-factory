@@ -10,9 +10,9 @@
 
 - Skills: `npm run skills:install -- --platform workbuddy --target <project>` links the curated core into `.codebuddy/skills/`; omit target for the user scope, use `--profile all` for the legacy catalog. Host skill trust/discovery is separate from file installation.
 - Agents: `npm run agents:install -- --platform workbuddy --target <project>` writes thin wrappers into `.codebuddy/agents/`; the contract stays in `agents/`.
-- MCP: the user-level entry is `~/.workbuddy/mcp.json`; project-level MCP belongs to the `.codebuddy/` config root. The repository `.mcp.json` is not WorkBuddy's configuration target. Setup details are in `references/tooling.md`.
+- codebase-memory runs through the local CLI (`codebase-memory-mcp cli --quiet <tool>`); WorkBuddy needs no MCP registration for it.
 - Ponytail runs as a skill/instruction. Do not assume plugin commands or lifecycle hooks.
-- Verify MCP once with `list_projects`; apply canonical evidence/降级 rules.
+- Verify the graph CLI once with `codebase-memory-mcp cli --quiet list_projects`; apply canonical evidence/降级 rules.
 - WorkBuddy hook approvals are host configuration, not bootstrap output.
 
 Bootstrap projects this delta to `.codebuddy/harness/ENTRY.md` and merges it into the shared `AGENTS.md`; there is no separate `.codebuddy` native entry file.

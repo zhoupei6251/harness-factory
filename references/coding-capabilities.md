@@ -7,7 +7,7 @@ Harness 保留一个默认执行流程：理解代码 → 最小实现 → 相�
 | 能力 | 技能入口 | 已导入内容 |
 |---|---|---|
 | 最小实现 | `skills/ponytail/SKILL.md` | Ponytail 原版指令；不包含插件/Hook |
-| 代码理解与影响分析 | `skills/codebase-memory/SKILL.md` | Codebase Memory MCP 工具协议适配；外部服务单独配置 |
+| 代码理解与影响分析 | `skills/codebase-memory/SKILL.md` | Codebase Memory 本机 CLI 工具协议适配；不依赖 MCP 注册 |
 | 根因调试 | `skills/hf-debug/SKILL.md` | Superpowers systematic-debugging 及根因/等待/防御参考 |
 | 完成验证 | `skills/hf-verify/SKILL.md` | Superpowers verification-before-completion |
 | 安全边界 | `skills/hf-security/SKILL.md` | ECC security-review；复用已有 common/Java/TypeScript 规则 |
@@ -41,13 +41,13 @@ npm run skills:install -- --platform codex --profile all --target D:/path/to/pro
 
 ## 外部工具
 
-- 图谱：按 references/tooling.md 配置 Codebase Memory MCP，当前会话真实调用 list_projects 才说明连通；仅未索引才索引。
+- 图谱：按 references/tooling.md 使用本机 Codebase Memory CLI；真实执行 `codebase-memory-mcp cli --quiet list_projects` 才说明可用；仅未索引才索引。
 - 浏览器：优先宿主已提供的浏览器或项目已有 Playwright。需要 MCP 时使用 references/mcp/playwright.json / playwright.codex.toml 片段；它们不会被 bootstrap 或安装器自动写入全局设置。Windows JSON 片段使用 npx.cmd，其他系统改为 npx。配置后新会话实际打开一个本地页面并截图/操作，再声称可用。
 - UI 搜索：Python 3、纯标准库，离线检索。命令见 hf-ui。没装 Python 就报告未执行搜索，按本地文档或 CSV 补证；浏览器未连接就报告未做视觉验证。
 
 ## 来源、许可与更新
 
-references/upstreams.lock.json 记录八个内容来源的仓库、固定提交、源路径、目标路径和 SHA-256。Ponytail 原文为直接入口；其余上游原文不改写，所有副本仅规范化 LF 和末尾换行。许可证随每个来源保存；Impeccable 同时保留 NOTICE，Anthropic 使用 webapp-testing 自带的 LICENSE.txt。图谱和 Playwright 服务通过外部配置接入，没有复制其二进制。
+references/upstreams.lock.json 记录八个内容来源的仓库、固定提交、源路径、目标路径和 SHA-256。Ponytail 原文为直接入口；其余上游原文不改写，所有副本仅规范化 LF 和末尾换行。许可证随每个来源保存；Impeccable 同时保留 NOTICE，Anthropic 使用 webapp-testing 自带的 LICENSE.txt。图谱走本机 CLI，Playwright 服务通过外部配置接入，没有复制其二进制。
 
 `npm run check:upstreams` 和 npm test 校验本地文件、许可证记录、固定提交格式和路径安全，运行时不访问网络。哈希证明副本与清单一致，不证明代码无漏洞；引擎/数据来源和原文示例仍需按实际项目判断。
 
